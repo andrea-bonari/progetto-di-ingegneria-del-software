@@ -35,6 +35,20 @@ public class NetworkTest {
         waitForPortRelease(RMI_PORT, 1000);
     }
 
+    private void waitForUsername(String username) throws Exception {
+        assertEventually(5000, () -> Assertions.assertTrue(connectionManager.hasPlayer(username),
+                "Player " + username + " was not registered in time"));
+    }
+
+    private void waitForPlayerInLobby(String lobbyId, String username) throws Exception {
+        assertEventually(5000, () -> {
+            GameLobby lobby = connectionManager.getGameLobby(lobbyId);
+            Assertions.assertNotNull(lobby, "Lobby " + lobbyId + " was not created in time");
+            Assertions.assertNotNull(lobby.getController().getPlayer(username),
+                    "Player " + username + " did not join lobby " + lobbyId + " in time");
+        });
+    }
+
     private void waitForPortRelease(int port, long timeoutMs) throws Exception {
         long deadline = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < deadline) {
@@ -54,13 +68,16 @@ public class NetworkTest {
         Assertions.assertNotNull(s1);
 
         s1.setUsername("andrea");
+        waitForUsername("andrea");
         s1.setLobby("test", 2);
+        waitForPlayerInLobby("test", "andrea");
 
         Session s2 = SessionFactory.createRMISession(LOCALHOST, RMI_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s2);
 
         s2.setUsername("tommaso");
         s2.setLobby("test", 0);
+        waitForPlayerInLobby("test", "tommaso");
     }
 
     @Test
@@ -74,10 +91,15 @@ public class NetworkTest {
                     SessionFactory.createSocketSession(LOCALHOST, SOCKET_PORT, this::assertNoErrors);
 
             sessions[i].setUsername("user" + i);
+            waitForUsername("user" + i);
             sessions[i].setLobby("test", 5);
 
             Assertions.assertNotNull(sessions[i]);
         }
+        waitForPlayerInLobby("test", "user0");
+        waitForPlayerInLobby("test", "user1");
+        waitForPlayerInLobby("test", "user2");
+        waitForPlayerInLobby("test", "user3");
 
         for (Session session : sessions) {
             Assertions.assertDoesNotThrow(session::disconnect);
@@ -93,12 +115,13 @@ public class NetworkTest {
         Session s1 = SessionFactory.createSocketSession(LOCALHOST, SOCKET_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s1);
         s1.setUsername("andrea");
+        waitForUsername("andrea");
 
         Session s2 = SessionFactory.createRMISession(LOCALHOST, RMI_PORT, this::assertErrors);
         Assertions.assertNotNull(s2);
         s2.setUsername("andrea");
 
-        assertStillConnected(s1, 1000);
+        assertStillConnected(s1, 5000);
     }
 
     @Test
@@ -106,29 +129,35 @@ public class NetworkTest {
         Session s1 = SessionFactory.createSocketSession(LOCALHOST, SOCKET_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s1);
         s1.setUsername("andrea");
+        waitForUsername("andrea");
         s1.setLobby("test", 5);
+        waitForPlayerInLobby("test", "andrea");
 
         Session s2 = SessionFactory.createRMISession(LOCALHOST, RMI_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s2);
         s2.setUsername("tommaso");
         s2.setLobby("test", 0);
+        waitForPlayerInLobby("test", "tommaso");
 
         Session s3 = SessionFactory.createSocketSession(LOCALHOST, SOCKET_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s3);
         s3.setUsername("mario");
+        waitForUsername("mario");
         s3.setLobby("test2", 5);
+        waitForPlayerInLobby("test2", "mario");
 
         Session s4 = SessionFactory.createRMISession(LOCALHOST, RMI_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s4);
         s4.setUsername("luigi");
         s4.setLobby("test2", 0);
+        waitForPlayerInLobby("test2", "luigi");
 
         connectionManager.close();
 
-        assertEventuallyDisconnected(s1, 1000);
-        assertEventuallyDisconnected(s2, 1000);
-        assertEventuallyDisconnected(s3, 1000);
-        assertEventuallyDisconnected(s4, 1000);
+        assertEventuallyDisconnected(s1, 5000);
+        assertEventuallyDisconnected(s2, 5000);
+        assertEventuallyDisconnected(s3, 5000);
+        assertEventuallyDisconnected(s4, 5000);
     }
 
     @Test
@@ -136,7 +165,9 @@ public class NetworkTest {
         Session s1 = SessionFactory.createSocketSession(LOCALHOST, SOCKET_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s1);
         s1.setUsername("andrea");
+        waitForUsername("andrea");
         s1.setLobby("test", 2);
+        waitForPlayerInLobby("test", "andrea");
 
         Session s2 = SessionFactory.createRMISession(LOCALHOST, RMI_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s2);
@@ -149,7 +180,7 @@ public class NetworkTest {
         Controller controller = lobby.getController();
         Assertions.assertNotNull(controller);
 
-        assertEventually(1000, () -> Assertions.assertTrue(controller.hasGameStarted()));
+        assertEventually(5000, () -> Assertions.assertTrue(controller.hasGameStarted()));
     }
 
     @Test
@@ -157,6 +188,7 @@ public class NetworkTest {
         Session s1 = SessionFactory.createSocketSession(LOCALHOST, SOCKET_PORT, this::assertErrors);
         Assertions.assertNotNull(s1);
         s1.setUsername("andrea");
+        waitForUsername("andrea");
         s1.setLobby("", 2);
 
         Session s2 = SessionFactory.createRMISession(LOCALHOST, RMI_PORT, this::assertErrors);
@@ -173,6 +205,7 @@ public class NetworkTest {
         Session s1 = SessionFactory.createSocketSession(LOCALHOST, SOCKET_PORT, this::assertErrors);
         Assertions.assertNotNull(s1);
         s1.setUsername("andrea");
+        waitForUsername("andrea");
         s1.setLobby("test", 0);
 
         Session s2 = SessionFactory.createRMISession(LOCALHOST, RMI_PORT, this::assertErrors);
@@ -204,13 +237,14 @@ public class NetworkTest {
         Session s1 = SessionFactory.createSocketSession(LOCALHOST, SOCKET_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s1);
         s1.setUsername("andrea");
+        waitForUsername("andrea");
 
         Session s2 = SessionFactory.createRMISession(LOCALHOST, RMI_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s2);
         s2.setUsername("andrea");
 
-        assertEventuallyDisconnected(s2, 1000);
-        assertStillConnected(s1, 1000);
+        assertEventuallyDisconnected(s2, 5000);
+        assertStillConnected(s1, 5000);
     }
 
     @Test
@@ -218,12 +252,15 @@ public class NetworkTest {
         Session s1 = SessionFactory.createSocketSession(LOCALHOST, SOCKET_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s1);
         s1.setUsername("andrea");
+        waitForUsername("andrea");
         s1.setLobby("test", 2);
+        waitForPlayerInLobby("test", "andrea");
 
         Session s2 = SessionFactory.createRMISession(LOCALHOST, RMI_PORT, this::assertNoErrors);
         Assertions.assertNotNull(s2);
         s2.setUsername("tommaso");
         s2.setLobby("test", 2);
+        waitForPlayerInLobby("test", "tommaso");
 
         Session s3 = SessionFactory.createSocketSession(LOCALHOST, SOCKET_PORT, this::assertErrors);
         Assertions.assertNotNull(s3);

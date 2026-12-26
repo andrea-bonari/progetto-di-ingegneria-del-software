@@ -153,7 +153,8 @@ public class Database {
             stmt.setDate(3, new java.sql.Date(System.currentTimeMillis()));
             stmt.executeUpdate();
         } catch (SQLException e) {
-            LOGGER.log(Level.WARNING, "Failed to insert game, skipping: " + e.getMessage());
+            LOGGER.log(Level.WARNING, "Failed to insert game: " + e.getMessage());
+            throw new RuntimeException(e);
         }
     }
 
@@ -172,7 +173,8 @@ public class Database {
             stmt.setString(2, nickname);
             stmt.executeUpdate();
         } catch (SQLException e) {
-            LOGGER.log(Level.WARNING, "Failed to insert player, skipping: " + e.getMessage());
+            LOGGER.log(Level.WARNING, "Failed to insert player: " + e.getMessage());
+            throw new RuntimeException(e);
         }
     }
 
@@ -194,7 +196,8 @@ public class Database {
             stmt.setInt(3, points);
             stmt.executeUpdate();
         } catch (SQLException e) {
-            LOGGER.log(Level.WARNING, "Failed to insert player points, skipping: " + e.getMessage());
+            LOGGER.log(Level.WARNING, "Failed to insert player points: " + e.getMessage());
+            throw new RuntimeException(e);
         }
     }
 
